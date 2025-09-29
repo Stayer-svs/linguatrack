@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Добавить карточку - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Добавить новую карточку</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <!-- Вывод полей формы, обернутых в Bootstrap-стили -->
+                        <!-- Иностранное слово -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.word.label }}</label>
+                            {{ form.word }}
+                            {% if form.word.errors %}
+                                <div class="alert alert-danger mt-1">{{ form.word.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Введите слово или фразу на иностранном языке</div>
+                        </div>
+                        <!-- Фонетическая транскрипция -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.transcription.label }}</label>
+                            {{ form.transcription }}
+                            {% if form.transcription.errors %}
+                                <div class="alert alert-danger mt-1">{{ form.transcription.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">{{ form.transcription.help_text }}</div>
+                        </div>
+                        <!-- Значение на русском языке -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.translation.label }}</label>
+                            {{ form.translation }}
+                            {% if form.translation.errors %}
+                                <div class="alert alert-danger mt-1">{{ form.translation.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Введите перевод на русский язык</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.example_usage.label }}</label>
+                            {{ form.example_usage }}
+                            {% if form.example_usage.errors %}
+                                <div class="alert alert-danger mt-1">{{ form.example_usage.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Необязательно: пример использования в предложении</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.difficulty.label }}</label>
+                            {{ form.difficulty }}
+                            {% if form.difficulty.errors %}
+                                <div class="alert alert-danger mt-1">{{ form.difficulty.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Выберите начальный уровень сложности</div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'card_list' %}" class="btn btn-secondary me-md-2">Отмена</a>
+                            <button type="submit" class="btn btn-primary">Сохранить карточку</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

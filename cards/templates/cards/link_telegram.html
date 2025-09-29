@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Привязка Telegram - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center">
+                    <h6 class="mb-0">🔗 Привязка Telegram</h6>
+                </div>
+                <div class="card-body">
+
+                    <!-- Компактная инструкция -->
+                    <div class="mb-3">
+                        <p class="mb-2"><small>Для привязки аккаунта:</small></p>
+                        <ol class="small mb-0">
+                            <li>Перейдите в <a href="https://t.me/{{ bot_username }}" target="_blank"><strong>@{{ bot_username }}</strong></a></li>
+                            <li>Отправьте <code>/link</code></li>
+                            <li>Введите код ниже</li>
+                        </ol>
+                    </div>
+
+                    <!-- Код -->
+                    <div class="text-center mb-3 p-3 bg-light rounded">
+                        <p class="mb-1 small text-muted">Ваш код:</p>
+                        <div class="h4 fw-bold text-primary">{{ link_code }}</div>
+                        <p class="small text-muted mb-0">Действует 10 минут</p>
+                    </div>
+
+                    <!-- Кнопка -->
+                    <div class="text-center">
+                        <a href="https://t.me/{{ bot_username }}" target="_blank" class="btn btn-primary btn-sm">
+                            📲 Перейти в Telegram
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Предупреждение -->
+            <div class="alert alert-warning mt-3 small">
+                <strong>Не сообщайте код никому!</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

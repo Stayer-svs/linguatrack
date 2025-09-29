@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Повторение - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header text-white bg-primary">
+                    <h4 class="mb-0">🔁 Повторение</h4>
+                </div>
+                <div class="card-body text-center">
+
+                    <!-- Слово/перевод в зависимости от режима -->
+                    <div class="mb-4">
+                        <h2 class="display-5 fw-bold text-primary">
+                            {{ word_to_show }}
+                            {% if direction == "reverse" %}
+                                <small class="fs-6 text-muted d-block">(Переведите на иностранный язык)</small>
+                            {% endif %}
+                        </h2>
+
+                        <!--  БЛОК ДЛЯ ТРАНСКРИПЦИИ -->
+                        {% if card.transcription %}
+                            <p class="text-muted fs-5">[{{ card.transcription }}]</p>
+                        {% endif %}
+
+                        <button onclick="playSoundForCard('{{ direction }}', '{{ card.word|escapejs }}', '{{ card.translation|escapejs }}')" class="btn btn-outline-primary mt-2">
+                            🔊 Произнести
+                        </button>
+
+                        <script>
+                        function playSoundForCard(direction, word, translation) {
+                            const textToSpeak = direction === "reverse" ? translation : word;
+                            playSound(textToSpeak);
+                        }
+                        </script>
+
+                    </div>
+                    <!-- Информация о режиме повторения -->
+                    <div class="alert alert-info mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Режим:</strong>
+                                {% if direction == "reverse" %}
+                                    Перевод → Слово (показывается перевод, нужно вспомнить слово)
+                                {% else %}
+                                    Слово → Перевод (показывается слово, нужно вспомнить перевод)
+                                {% endif %}
+                            </div>
+                            <div>
+                                <a href="{% url 'toggle_reverse' card.id %}" class="btn btn-secondary">
+                                  Сменить режим
+                                </a>
+
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка для показа перевода -->
+                    <div class="mb-4">
+                        <button class="btn btn-primary btn-lg" onclick="showTranslation()">
+                            👀 Показать {% if direction == "reverse" %}оригинал{% else %}перевод{% endif %}
+                        </button>
+                    </div>
+
+                    <!-- Блок с переводом (скрыт initially) -->
+                    <div id="translation" style="display: none;">
+                        <div class="card border-0 bg-light">
+                            <div class="card-body">
+                                <h5 class="card-title">📖 {% if direction == "reverse" %}Оригинал слова{% else %}Перевод и пример{% endif %}</h5>
+
+                                <div class="mb-3">
+                                    <strong>{% if direction == "reverse" %}Слово:{% else %}Перевод:{% endif %}</strong>
+                                    <p class="fs-5">{% if direction == "reverse" %}{{ card.word }}{% else %}{{ card.translation }}{% endif %}</p>
+                                </div>
+
+                                {% if card.example_usage %}
+                                <div class="mb-4">
+                                    <strong>Пример использования:</strong>
+                                    <p class="fst-italic">"{{ card.example_usage }}"</p>
+                                </div>
+                                {% endif %}
+
+                                <!-- Информация о карточке -->
+                                <div class="row text-start small text-muted">
+                                    <div class="col-md-6">
+                                        <p class="mb-1">Уровень:
+                                            <span class="badge
+                                                {% if card.difficulty == 'beginner' %}bg-success
+                                                {% elif card.difficulty == 'intermediate' %}bg-warning
+                                                {% elif card.difficulty == 'advanced' %}bg-danger
+                                                {% endif %}">
+                                                {{ card.get_difficulty_display }}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p class="mb-1">Повторений: {{ card.repetition_count }}</p>
+                                    </div>
+                                    <div class="col-12">
+                                        <p class="mb-0">{% if direction == "reverse" %}Обратный перевод{% else %}Прямой перевод{% endif %}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Форма для оценки -->
+                        <div class="mt-4">
+                            <h5>Насколько хорошо вы вспомнили?</h5>
+                            <form method="post" class="d-grid gap-2 d-md-flex justify-content-center">
+                                {% csrf_token %}
+                                <button type="submit" name="answer" value="hard" class="btn btn-warning btn-lg">
+                                    ❌ Трудно
+                                </button>
+                                <button type="submit" name="answer" value="good" class="btn btn-success btn-lg">
+                                    ✅ Хорошо
+                                </button>
+                                <button type="submit" name="answer" value="easy" class="btn btn-primary btn-lg">
+                                    🎯 Легко
+                                </button>
+                            </form>
+
+                            <p class="text-muted mt-3 small">
+                                Алгоритм адаптирует следующие повторения based on вашего ответа
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Прогресс-бар -->
+            <div class="progress mt-4" style="height: 10px;">
+                <div class="progress-bar bg-primary" style="width: {{ card.repetition_count|add:1|divisibleby:5|yesno:'100,50' }}%"></div>
+            </div>
+            <p class="text-center text-muted small mt-2">
+                Прогресс обучения: {{ card.repetition_count }} повторений
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTranslation() {
+        document.getElementById('translation').style.display = 'block';
+        document.querySelector('button[onclick="showTranslation()"]').style.display = 'none';
+    }
+
+    function playSound(word) {
+        const audio = new Audio(`/cards/speak/${encodeURIComponent(word)}/`);
+        audio.play().catch(e => console.log('Audio play failed:', e));
+    }
+</script>
+{% endblock %}

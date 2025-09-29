@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Удалить карточку - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Удалить карточку?</h1>
+    <div class="alert alert-warning">
+        <p>Вы уверены, что хотите удалить карточку <strong>"{{ card.word }}"</strong>?</p>
+        <p>Это действие нельзя будет отменить.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Да, удалить</button>
+        <a href="{% url 'card_list' %}" class="btn btn-secondary">Отмена</a>
+    </form>
+</div>
+{% endblock %}

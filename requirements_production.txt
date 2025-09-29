@@ -1,0 +1,9 @@
+Django==5.2.6
+aiogram==3.9.0
+gTTS==2.5.1
+celery==5.4.0
+redis==5.0.5
+psycopg2-binary==2.9.10
+whitenoise==6.8.0
+gunicorn==22.0.0
+python-dotenv==1.0.1

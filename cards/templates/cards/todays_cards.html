@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Повторение на сегодня - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Заголовок -->
+            <div class="text-center mb-4">
+                <h1>📅 Карточки для повторения</h1>
+                <p class="text-muted">Сегодня: {% now "d.m.Y" %}</p>
+            </div>
+
+
+            {% if cards %}
+                <!-- Статистика -->
+                <div class="alert alert-info">
+                    <h5 class="alert-heading">Сегодняшний план</h5>
+                    <p class="mb-0">У вас <strong>{{ cards|length }}</strong> карточек для повторения</p>
+                </div>
+
+                <!-- Список карточек -->
+                {% for card in cards %}
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="card-title mb-1">{{ card.word }}</h5>
+
+                                        <!-- Блок транскрипции -->
+                                    {% if card.transcription %}
+                                        <p class="card-text text-muted mb-1 small">[{{ card.transcription }}]</p>
+                                    {% endif %}
+
+                                    <p class="card-text text-muted mb-0 small">
+                                        Уровень:
+                                        <span class="badge
+                                            {% if card.difficulty == 'beginner' %}bg-success
+                                            {% elif card.difficulty == 'intermediate' %}bg-warning
+                                            {% elif card.difficulty == 'advanced' %}bg-danger
+                                            {% endif %}">
+                                            {{ card.get_difficulty_display }}
+                                        </span>
+                                        • Повторений: {{ card.repetition_count }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <a href="{% url 'review_card' card.id %}" class="btn btn-primary btn-sm">
+                                        ▶️ Повторить
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+
+                <!-- Кнопка быстрого перехода -->
+                <div class="d-grid mt-4">
+                    <a href="{% url 'review_card' cards.0.id %}" class="btn btn-primary btn-lg">
+                        🚀 Начать повторение
+                    </a>
+                </div>
+
+            {% else %}
+                <!-- Нет карточек -->
+                <div class="text-center py-5">
+                    <div class="alert alert-success">
+                        <h4 class="alert-heading">🎉 Отлично!</h4>
+                        <p>На сегодня нет карточек для повторения.</p>
+                        <hr>
+                        <p class="mb-0">Вы молодец! Все запланированные повторения выполнены.</p>
+                    </div>
+
+                    <div class="mt-4">
+                        <a href="{% url 'card_list' %}" class="btn btn-outline-primary me-2">
+                            📋 Ко всем карточкам
+                        </a>
+                        <a href="{% url 'add_card' %}" class="btn btn-primary">
+                            ➕ Добавить новую карточку
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Общая статистика -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">📊 Ваша статистика</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1">Всего карточек: {{ cards|length }}</p>
+                    <p class="mb-1">На сегодня: {{ cards|length }}</p>
+                    <p class="mb-0">Изучено слов: {{ cards|length }} из {{ cards|length }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

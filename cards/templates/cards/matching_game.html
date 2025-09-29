@@ -1,0 +1,221 @@
+<!-- Создать новый файл в templates/cards/ -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Сопоставление слов - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">🎯 Сопоставление слов и переводов</h2>
+
+            {% if not can_play %}
+            <div class="alert alert-info">
+                <h4>❌ {{ message }}</h4>
+                <p>Нужно как минимум 4 карточки для игры.</p>
+                <a href="/cards/add/" class="btn btn-primary">Добавить карточки</a>
+            </div>
+            {% else %}
+            <div class="alert alert-secondary">
+                <p>🎮 Правила: Найдите пары - слово и его перевод. Кликайте на карточки чтобы активировать их.</p>
+                <p>💡 Совет: Нажмите клавишу R для быстрой перезагрузки игры</p>
+            </div>
+
+            <!-- Игровое поле -->
+            <div class="matching-game-board row justify-content-center">
+                {% for card in game_cards %}
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card matching-card"
+                         data-card-id="{{ card.id }}"
+                         data-match-id="{{ card.match_id }}"
+                         onclick="selectCard(this)">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">{{ card.content }}</h5>
+                            {% if card.transcription %}
+                            <p class="text-muted small">[{{ card.transcription }}]</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Статистика игры -->
+            <div class="row mt-4">
+                <div class="col-12 text-center">
+                    <div class="game-stats">
+                        <span class="badge bg-success">Найдено пар: <span id="pairs-found">0</span></span>
+                        <span class="badge bg-primary mx-2">Всего пар: <span id="total-pairs">?</span></span>
+                        <span class="badge bg-danger mx-2">Время: <span id="game-timer">0</span> сек</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<!-- Добавили кнопки -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <button class="btn btn-warning me-2" onclick="resetGame()">
+            🔄 Новая игра
+        </button>
+        <button class="btn btn-info" onclick="location.reload()">
+            🔄 Обновить страницу
+        </button>
+    </div>
+</div>
+
+
+<!-- Стили для игры -->
+<style>
+.matching-card {
+    height: 120px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+}
+
+.matching-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+
+.matching-card.selected {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    transform: scale(1.05);
+}
+
+.matching-card.matched {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    opacity: 0.7;
+    cursor: default;
+}
+</style>
+
+<!-- JavaScript для логики игры -->
+<script>
+
+let selectedCards = [];
+let matchedPairs = 0;
+const totalPairs = Math.floor({{ game_cards|length }} / 2); // ИСПРАВЛЕНО: было divisibleby:2
+document.getElementById('total-pairs').textContent = totalPairs;
+
+let gameTime = 0;
+let timerInterval;
+let gameCompleted = false;
+
+// Запускаем таймер при загрузке
+startTimer();
+
+function selectCard(cardElement) {
+    if (gameCompleted) return;
+
+    // Если карточка уже совпала или уже выбрана - игнорируем
+    if (cardElement.classList.contains('matched') || cardElement.classList.contains('selected')) {
+        return;
+    }
+
+    // Добавляем класс selected
+    cardElement.classList.add('selected');
+    selectedCards.push(cardElement);
+
+    // Если выбрано 2 карточки - проверяем на совпадение
+    if (selectedCards.length === 2) {
+        checkMatch();
+    }
+}
+
+function checkMatch() {
+    const card1 = selectedCards[0];
+    const card2 = selectedCards[1];
+
+    const card1MatchId = card1.getAttribute('data-match-id');
+    const card2Id = card2.getAttribute('data-card-id');
+
+    if (card1MatchId === card2Id) {
+        // Совпадение найдено!
+        card1.classList.add('matched');
+        card2.classList.add('matched');
+        matchedPairs++;
+
+        // Обновляем счетчик
+        document.getElementById('pairs-found').textContent = matchedPairs;
+
+        // Проверяем завершение игры
+        if (matchedPairs === totalPairs) {
+            gameCompleted = true;
+            stopTimer();
+            setTimeout(() => {
+                alert(`🎉 Поздравляем! Вы нашли все ${totalPairs} пар за ${gameTime} секунд!`);
+            }, 500);
+        }
+    } else {
+        // Не совпало - возвращаем обратно
+        setTimeout(() => {
+            card1.classList.remove('selected');
+            card2.classList.remove('selected');
+        }, 1000);
+    }
+
+    // Очищаем выбранные карточки
+    setTimeout(() => {
+        selectedCards = [];
+    }, 1000);
+}
+
+function resetGame() {
+    // Останавливаем текущий таймер
+    stopTimer();
+
+    // Сбрасываем все карточки
+    document.querySelectorAll('.matching-card').forEach(card => {
+        card.classList.remove('selected', 'matched');
+    });
+
+    // Сбрасываем переменные
+    selectedCards = [];
+    matchedPairs = 0;
+    gameCompleted = false;
+    document.getElementById('pairs-found').textContent = '0';
+
+    // Сбрасываем таймер
+    gameTime = 0;
+    document.getElementById('game-timer').textContent = '0';
+
+    // Запускаем новый таймер
+    startTimer();
+
+    // Перемешиваем карточки - перезагружаем страницу
+    setTimeout(() => {
+        if (confirm('Новая игра начнется заново. Перемешать карточки?')) {
+            location.reload();
+        }
+    }, 300);
+}
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        gameTime++;
+        document.getElementById('game-timer').textContent = gameTime;
+    }, 1000);
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+}
+
+// Добавляем обработчик клавиши R для обновления
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'r' || event.key === 'R') {
+        resetGame();
+    }
+});
+
+
+</script>
+
+{% endblock %}

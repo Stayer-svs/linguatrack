@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои карточки - LinguaTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Мои карточки для изучения</h1>
+        <div>
+            <a href="{% url 'export_cards' %}?format=csv" class="btn btn-outline-success btn-sm">
+                📤 Экспорт CSV
+            </a>
+            <a href="{% url 'export_cards' %}?format=json" class="btn btn-outline-success btn-sm">
+                📤 Экспорт JSON
+            </a>
+            <a href="{% url 'import_cards' %}" class="btn btn-outline-primary btn-sm">
+                📥 Импорт
+            </a>
+            <a href="{% url 'add_card' %}" class="btn btn-primary btn-sm">
+                ＋ Добавить карточку
+            </a>
+        </div>
+    </div>
+
+
+    <!-- Кнопки для переключения вида -->
+    <div class="mb-3">
+        <a href="?view=grid{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}"
+           class="btn btn-sm {% if request.GET.view == 'grid' or not request.GET.view %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+            Плитки
+        </a>
+        <a href="?view=list{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}"
+           class="btn btn-sm {% if request.GET.view == 'list' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+            Список
+        </a>
+    </div>
+
+    {% if cards %}
+        <!-- ПЛИТОЧНЫЙ ВИД -->
+        {% if request.GET.view != 'list' %}
+        <div class="row">
+            {% for card in cards %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            {% if card.reverse_translation %}
+                                <!-- РЕВЕРСНЫЙ РЕЖИМ: Перевод → Слово -->
+                                {{ card.translation }}
+                            {% else %}
+                                <!-- ОБЫЧНЫЙ РЕЖИМ: Слово → Перевод -->
+                                {{ card.word }}
+                            {% endif %}
+                        </h5>
+
+                        <!-- БЛОК ТРАНСКРИПЦИИ -->
+                        {% if card.transcription %}
+                            <p class="text-muted fs-5">[{{ card.transcription }}]</p>
+                        {% endif %}
+
+                        <p class="card-text">
+                            <strong>
+                                {% if card.reverse_translation %}
+                                    Слово:
+                                {% else %}
+                                    Перевод:
+                                {% endif %}
+                            </strong>
+                            {% if card.reverse_translation %}
+                                {{ card.word }}
+                            {% else %}
+                                {{ card.translation }}
+                            {% endif %}
+                        </p>
+
+                        {% if card.example_usage %}
+                            <p class="card-text"><small class="text-muted">Пример: {{ card.example_usage }}</small></p>
+                        {% endif %}
+
+                        <p class="card-text">
+                            <span class="badge {% if card.difficulty == 'beginner' %}bg-success{% elif card.difficulty == 'intermediate' %}bg-warning{% else %}bg-danger{% endif %}">
+                                {{ card.get_difficulty_display }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="{% url 'edit_card' card.id %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                        <a href="{% url 'delete_card' card.id %}" class="btn btn-sm btn-outline-danger">Удалить</a>
+
+                        <!-- Кнопка переключения направления -->
+                        <form action="{% url 'toggle_reverse' card.id %}" method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="view" value="grid">
+                            <button type="submit" class="btn btn-sm {% if card.reverse_translation %}btn-warning{% else %}btn-outline-warning{% endif %}"
+                                    title="{% if card.reverse_translation %}Сейчас: перевод → слово (нажмите для смены){% else %}Сейчас: слово → перевод (нажмите для смены){% endif %}">
+                                🔁
+                            </button>
+                        </form>
+
+                        <button onclick="playSound('{{ card.word }}')" class="btn btn-sm btn-outline-secondary">Произнести</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- СПИСОЧНЫЙ ВИД -->
+        {% else %}
+        <div class="list-group">
+            {% for card in cards %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">
+                            {% if card.reverse_translation %}
+                                <!-- РЕВЕРСНЫЙ РЕЖИМ: Перевод → Слово -->
+                                {{ card.translation }}
+                            {% else %}
+                                <!-- ОБЫЧНЫЙ РЕЖИМ: Слово → Перевод -->
+                                {{ card.word }}
+                            {% endif %}
+
+                            {% if card.transcription %}
+                                <small class="text-muted">[{{ card.transcription }}]</small>
+                            {% endif %}
+                        </h5>
+
+                        <p class="mb-1">
+                            <strong>
+                                {% if card.reverse_translation %}
+                                    Слово:
+                                {% else %}
+                                    Перевод:
+                                {% endif %}
+                            </strong>
+                            {% if card.reverse_translation %}
+                                {{ card.word }}
+                            {% else %}
+                                {{ card.translation }}
+                            {% endif %}
+                        </p>
+
+                        {% if card.example_usage %}
+                            <p class="mb-1 text-muted"><small>Пример: {{ card.example_usage }}</small></p>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex flex-column align-items-end ms-3">
+                        <span class="badge {% if card.difficulty == 'beginner' %}bg-success{% elif card.difficulty == 'intermediate' %}bg-warning{% else %}bg-danger{% endif %} mb-2">
+                            {{ card.get_difficulty_display }}
+                        </span>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'edit_card' card.id %}" class="btn btn-outline-primary">✏️</a>
+                            <a href="{% url 'delete_card' card.id %}" class="btn btn-outline-danger">🗑️</a>
+
+                            <!-- Кнопка переключения направления -->
+                            <form action="{% url 'toggle_reverse' card.id %}" method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="view" value="list">
+                                <button type="submit" class="btn {% if card.reverse_translation %}btn-warning{% else %}btn-outline-warning{% endif %}"
+                                        title="{% if card.reverse_translation %}Сейчас: перевод → слово (нажмите для смены){% else %}Сейчас: слово → перевод (нажмите для смены){% endif %}">
+                                    🔁
+                                </button>
+                            </form>
+
+                            <button onclick="playSound('{{ card.word }}')" class="btn btn-outline-secondary">🔊</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Пагинация -->
+        {% if is_paginated %}
+        <nav class="mt-4">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1&view={{ request.GET.view|default:'grid' }}">Первая</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&view={{ request.GET.view|default:'grid' }}">Назад</a></li>
+                {% endif %}
+
+                <li class="page-item disabled">
+                    <span class="page-link">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&view={{ request.GET.view|default:'grid' }}">Вперед</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&view={{ request.GET.view|default:'grid' }}">Последняя</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+    {% else %}
+        <div class="alert alert-info">
+            У вас пока нет карточек. <a href="{% url 'add_card' %}" class="alert-link">Создайте первую!</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function playSound(word) {
+        const audio = new Audio(`/cards/speak/${encodeURIComponent(word)}/`);
+        audio.play().catch(e => console.log('Audio play failed:', e));
+    }
+
+    // Сохранение выбранного вида в localStorage
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const view = urlParams.get('view');
+        if (view) {
+            localStorage.setItem('cardView', view);
+        }
+
+        // Устанавливаем активную кнопку
+        const buttons = document.querySelectorAll('.btn');
+        buttons.forEach(btn => {
+            if (btn.href.includes(`view=${view || 'grid'}`)) {
+                btn.classList.add('btn-primary');
+                btn.classList.remove('btn-outline-secondary');
+            }
+        });
+    });
+</script>
+{% endblock %}

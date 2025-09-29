@@ -1,0 +1,51 @@
+# Virtual environment
+venv/
+env/
+.venv/
+ENV/
+
+# Database
+*.sqlite3
+*.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Static files (production)
+staticfiles/
+
+# Logs and media
+logs/
+media/
+*.log
+
+# OS temporary files
+.DS_Store
+Thumbs.db
+
+# Config files (sensitive data)
+tokens.py
+config.py
+config/settings.py
+
+# Coverage reports
+htmlcov/
+.coverage
+
+# Distribution files
+dist/
+build/
+*.egg-info/
